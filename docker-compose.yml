@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  bot:
+    build: .
+    container_name: knus_bot
+    restart: always
+    env_file: .env
+    volumes:
+      - ./credentials.json:/app/credentials.json:ro
+      - ./bot.log:/app/bot.log
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - knus_network
+
+  db:
+    image: postgres:16-alpine
+    container_name: knus_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: knus_bot
+      POSTGRES_USER: knus_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U knus_user -d knus_bot" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - knus_network
+
+volumes:
+  postgres_data:
+
+
+networks:
+  knus_network:
+    driver: bridge
