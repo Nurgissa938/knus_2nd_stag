@@ -217,21 +217,6 @@ async def handle_video_link(message: Message, state: FSMContext):
         ))
         await session.commit()
 
-        # Пересылаем ссылку в канал организаторов
-        try:
-            caption = (
-                f"👤 {participant.full_name}\n"
-                f"📍 {participant.city} | 🎂 {participant.age} лет\n"
-                f"📞 {participant.phone}\n"
-                f"🔗 {link}"
-            )
-            await message.bot.send_message(
-                chat_id=settings.TELEGRAM_CHANNEL_ID,
-                text=caption
-            )
-        except Exception as e:
-            logger.error(f"Channel forward error: {e}")
-
         try:
             await sheets_service.update_participant(participant, video_record)
         except Exception as e:

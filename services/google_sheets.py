@@ -4,7 +4,7 @@
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from typing import List
 
 import gspread
@@ -26,6 +26,14 @@ HEADERS = [
     "Телефон", "Город", "Возраст", "Статус",
     "Видео (файл/ссылка)", "Drive URL", "Дата регистрации", "Дата видео"
 ]
+
+TZ_ALMATY = timezone(timedelta(hours=5))
+
+
+def fmt_dt(dt):
+    if not dt:
+        return ""
+    return dt.replace(tzinfo=timezone.utc).astimezone(TZ_ALMATY).strftime("%d.%m.%Y %H:%M")
 
 
 class GoogleSheetsService:
@@ -51,7 +59,8 @@ class GoogleSheetsService:
             try:
                 self._sheet = spreadsheet.worksheet("Участники")
             except Exception:
-                self._sheet = spreadsheet.add_worksheet("Участники", rows=2000, cols=15)
+                self._sheet = spreadsheet.add_worksheet(
+                    "Участники", rows=2000, cols=15)
                 self._sheet.append_row(HEADERS)
                 # Жирные заголовки
                 self._sheet.format("A1:M1", {"textFormat": {"bold": True}})
@@ -73,7 +82,7 @@ class GoogleSheetsService:
                 elif video.drive_url:
                     drive_url = video.drive_url
                     video_link = "Файл загружен"
-                video_date = video.submitted_at.strftime("%d.%m.%Y %H:%M") if video.submitted_at else ""
+                video_date = fmt_dt(video.submitted_at)
 
             row_data = [
                 str(participant.telegram_id),
@@ -87,7 +96,7 @@ class GoogleSheetsService:
                 participant.status.value,
                 video_link,
                 drive_url,
-                participant.created_at.strftime("%d.%m.%Y %H:%M") if participant.created_at else "",
+                fmt_dt(participant.created_at),
                 video_date,
             ]
 
@@ -128,7 +137,7 @@ class GoogleSheetsService:
                     elif video.drive_url:
                         drive_url = video.drive_url
                         video_link = "Файл загружен"
-                    video_date = video.submitted_at.strftime("%d.%m.%Y %H:%M") if video.submitted_at else ""
+                    video_date = fmt_dt(video.submitted_at)
 
                 all_rows.append([
                     str(p.telegram_id),
@@ -142,7 +151,7 @@ class GoogleSheetsService:
                     p.status.value,
                     video_link,
                     drive_url,
-                    p.created_at.strftime("%d.%m.%Y %H:%M") if p.created_at else "",
+                    fmt_dt(p.created_at),
                     video_date,
                 ])
 
